@@ -7,7 +7,7 @@ import '../entity/transaction_entity.dart';
 import 'use_case_contract.dart';
 
 typedef GetTransactionByDateParams =
-    ({@required DateTime startDate, @required DateTime endDate});
+    ({DateTime startDate, DateTime endDate});
 
 class GetTransactionBayDateUseCaseImpl
     implements
@@ -23,6 +23,6 @@ class GetTransactionBayDateUseCaseImpl
   Future<Result<List<TransactionEntity>, Failure>> call(
     GetTransactionByDateParams params,
   ) {
-    return repo.getTransacionsByDate(params.startDate, params.endDate);
+    return repo.getTransactionsByDate(params.startDate, params.endDate);
   }
 }

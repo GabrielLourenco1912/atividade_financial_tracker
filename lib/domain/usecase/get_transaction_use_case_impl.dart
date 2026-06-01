@@ -6,7 +6,7 @@ import '../../data/repositories/transaction_repository_contract.dart';
 import '../entity/transaction_entity.dart';
 import 'use_case_contract.dart';
 
-typedef GetTransactionParams = ({@required String id});
+typedef GetTransactionParams = ({String id});
 
 class GetTransactionUseCaseImpl implements IUseCaseContract<
     Result<TransactionEntity, Failure>,
@@ -18,6 +18,6 @@ class GetTransactionUseCaseImpl implements IUseCaseContract<
 
   @override
   Future<Result<TransactionEntity, Failure>> call(GetTransactionParams params) {
-    return repo.getTransacion(params.id);
+    return repo.getTransaction(params.id);
   }
 }

@@ -7,7 +7,7 @@ import '../../data/repositories/transaction_repository_contract.dart';
 import '../entity/transaction_entity.dart';
 import 'use_case_contract.dart';
 
-typedef AddTransactionParams = ({@required TransactionEntity transaction});
+typedef AddTransactionParams = ({TransactionEntity transaction});
 
 class AddTransactionUseCaseImpl
     implements
@@ -21,6 +21,6 @@ class AddTransactionUseCaseImpl
 
   @override
   Future<Result<void, Failure>> call(AddTransactionParams params) {
-    return repo.saveTransacion(params.transaction);
+    return repo.saveTransaction(params.transaction);
   }
 }

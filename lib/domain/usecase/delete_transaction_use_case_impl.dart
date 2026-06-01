@@ -5,7 +5,7 @@ import '../../common/patterns/result.dart';
 import '../../data/repositories/transaction_repository_contract.dart';
 import 'use_case_contract.dart';
 
-typedef DeleteTransactionParams = ({@required String id});
+typedef DeleteTransactionParams = ({String id});
 
 class DeleteTransactionUseCaseImpl implements IUseCaseContract<
     Result<void, Failure>,
@@ -17,6 +17,6 @@ class DeleteTransactionUseCaseImpl implements IUseCaseContract<
 
   @override
   Future<Result<void, Failure>> call(DeleteTransactionParams params) {
-    return repo.deleteTransacion(params.id);
+    return repo.deleteTransaction(params.id);
   }
 }
