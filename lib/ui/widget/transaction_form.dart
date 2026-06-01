@@ -5,14 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
-/// Um widget reutilizável de formulário para adicionar transações de receita ou despesa
+/// Um widget reutilizável de formulário para adicionar ou editar transações de receita ou despesa
 class TransactionForm extends StatefulWidget {
   /// Comando que deve ser observado o estado de execução
   /// e o resultado da execução
   final Command1<void, Failure, TransactionEntity> submitCommand;
-
-  /// Função de callback quando o formulário é enviado
-  //final Function(TransactionEntity newTransaction) onSubmit;
 
   /// Tipo de transação (receita ou despesa)
   final TransactionType type;
@@ -20,12 +17,15 @@ class TransactionForm extends StatefulWidget {
   /// Cor do tema para o formulário
   final Color color;
 
+  /// Transação a ser editada (se nulo, o formulário criará uma nova)
+  final TransactionEntity? transactionToEdit;
+
   const TransactionForm({
     super.key,
-    //required this.onSubmit,
     required this.type,
     required this.color,
     required this.submitCommand,
+    this.transactionToEdit, // Adicionado ao construtor
   });
 
   @override
@@ -34,9 +34,28 @@ class TransactionForm extends StatefulWidget {
 
 class _TransactionFormState extends State<TransactionForm> {
   final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController();
-  final _amountController = TextEditingController();
-  DateTime _selectedDate = DateTime.now();
+
+  // Alterado para 'late' para podermos inicializar no initState
+  late TextEditingController _titleController;
+  late TextEditingController _amountController;
+  late DateTime _selectedDate;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Verifica se estamos editando uma transação existente
+    final isEditing = widget.transactionToEdit != null;
+
+    // Inicializa os controladores com os dados da transação ou vazios
+    _titleController = TextEditingController(
+      text: isEditing ? widget.transactionToEdit!.title : '',
+    );
+    _amountController = TextEditingController(
+      text: isEditing ? widget.transactionToEdit!.amount.toString() : '',
+    );
+    _selectedDate = isEditing ? widget.transactionToEdit!.date : DateTime.now();
+  }
 
   @override
   void dispose() {
@@ -52,6 +71,17 @@ class _TransactionFormState extends State<TransactionForm> {
       initialDate: _selectedDate,
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 365)),
+      builder: (context, child) {
+        // Aplica a cor da transação ao calendário
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: Theme.of(context).colorScheme.copyWith(
+              primary: widget.color,
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
 
     if (pickedDate != null) {
@@ -65,24 +95,33 @@ class _TransactionFormState extends State<TransactionForm> {
   Future<void> _submitForm() async {
     if (_formKey.currentState!.validate()) {
       final enteredTitle = _titleController.text;
-      final enteredAmount = double.parse(_amountController.text);
+      final enteredAmount = double.parse(_amountController.text.replaceAll(',', '.'));
+      final isEditing = widget.transactionToEdit != null;
 
-      final newTransaction = TransactionEntity(
+      final transaction = isEditing
+          ? widget.transactionToEdit!.copyWith(
+        title: enteredTitle,
+        amount: enteredAmount,
+        date: _selectedDate,
+      )
+          : TransactionEntity(
         title: enteredTitle,
         amount: enteredAmount,
         date: _selectedDate,
         type: widget.type,
       );
 
-      //widget.onSubmit(newTransaction);
-      await widget.submitCommand.execute(newTransaction);
+      await widget.submitCommand.execute(transaction);
 
-      if (widget.submitCommand.resultSignal.value?.isFailure ?? false) {
-        // Se o comando falhar, exibe uma mensagem de erro
+      final isFailure = widget.submitCommand.resultSignal.value?.isFailure ?? false;
+      final actionText = isEditing ? 'editar' : 'adicionar';
+      final successText = isEditing ? 'Atualizada' : 'Adicionada';
+
+      if (isFailure) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Erro ao adicionar ${widget.type.nameSingular}: ${widget.submitCommand.resultSignal.value?.failureValueOrNull ?? 'Erro desconhecido'}',
+              'Erro ao $actionText ${widget.type.nameSingular}: ${widget.submitCommand.resultSignal.value?.failureValueOrNull ?? 'Erro desconhecido'}',
             ),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 2),
@@ -92,17 +131,15 @@ class _TransactionFormState extends State<TransactionForm> {
         return;
       }
 
-      // Limpa os campos do formulário
       _titleController.clear();
       _amountController.clear();
       setState(() {
         _selectedDate = DateTime.now();
       });
 
-      // Mostra uma mensagem de sucesso
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${widget.type.nameSingular} Adicionada com Sucesso!'),
+          content: Text('${widget.type.nameSingular} $successText com Sucesso!'),
           backgroundColor: widget.color,
           duration: const Duration(seconds: 2),
         ),
@@ -113,6 +150,8 @@ class _TransactionFormState extends State<TransactionForm> {
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = widget.transactionToEdit != null;
+
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Form(
@@ -120,7 +159,6 @@ class _TransactionFormState extends State<TransactionForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Campo de entrada para a descrição (título)
             TextFormField(
               controller: _titleController,
               decoration: InputDecoration(
@@ -131,7 +169,7 @@ class _TransactionFormState extends State<TransactionForm> {
                 prefixIcon: const Icon(Icons.description),
               ),
               validator: (value) {
-                if (value == null || value.isEmpty) {
+                if (value == null || value.trim().isEmpty) {
                   return 'Informe uma descrição';
                 }
                 return null;
@@ -156,10 +194,11 @@ class _TransactionFormState extends State<TransactionForm> {
                 if (value == null || value.isEmpty) {
                   return 'Informe um valor';
                 }
-                if (double.tryParse(value) == null) {
+                final parsedValue = double.tryParse(value.replaceAll(',', '.'));
+                if (parsedValue == null) {
                   return 'Digite um número válido';
                 }
-                if (double.parse(value) <= 0) {
+                if (parsedValue <= 0) {
                   return 'O valor deve ser maior que zero';
                 }
                 return null;
@@ -167,7 +206,6 @@ class _TransactionFormState extends State<TransactionForm> {
             ),
             const SizedBox(height: 16),
 
-            // Seção para exibir e escolher a data
             Row(
               children: [
                 Expanded(
@@ -190,7 +228,6 @@ class _TransactionFormState extends State<TransactionForm> {
             ),
             const SizedBox(height: 32),
 
-            // Botão de envio do formulário
             Watch((context) {
               final isRunning = widget.submitCommand.runningSignal.value;
 
@@ -200,26 +237,31 @@ class _TransactionFormState extends State<TransactionForm> {
                   onPressed: _submitForm,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: widget.color,
+                    foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child:
-                      isRunning
-                          ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
-                              ),
-                            ),
-                          )
-                          : Text(
-                            'Adicionar ${widget.type.nameSingular}',
-                            style: const TextStyle(fontSize: 16),
-                          ),
+                  child: isRunning
+                      ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        Colors.white,
+                      ),
+                    ),
+                  )
+                      : Text(
+                    isEditing
+                        ? 'Salvar Alterações'
+                        : 'Adicionar ${widget.type.nameSingular}',
+                    style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold
+                    ),
+                  ),
                 ),
               );
             }),

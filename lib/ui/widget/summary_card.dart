@@ -1,7 +1,7 @@
 import 'package:financial_tracker/common/utils/formatter.dart';
 import 'package:flutter/material.dart';
 
-/// Widget to display financial summary information
+/// Widget to display financial summary information with a modern and compact layout
 class SummaryCard extends StatelessWidget {
   /// Total income amount
   final double totalIncome;
@@ -24,111 +24,146 @@ class SummaryCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      margin: const EdgeInsets.all(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            colors: [
-              colorScheme.primary.withValues(alpha: 0.7),
-              colorScheme.secondary,
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+    // Define a cor do saldo: Verde se positivo/zero, Vermelho se negativo
+    final balanceColor = balance >= 0 ? colorScheme.primary : colorScheme.secondary;
+
+    // A MÁGICA DA COR SUAVE: Mistura a cor do card com 4% (0.04) da cor primária
+    final softBackgroundColor = Color.lerp(theme.cardColor, colorScheme.primary, 0.08);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      decoration: BoxDecoration(
+        color: softBackgroundColor, // Aplicando a nossa nova cor suave
+        borderRadius: BorderRadius.circular(24),
+        // Adicionada uma borda super sutil para destacar a cor suave
+        border: Border.all(
+          color: colorScheme.primary.withValues(alpha: 0.1),
+          width: 1,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Card header
-            Text(
-              'Resumo Financeiro',
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: colorScheme.onSecondary,
+        boxShadow: [
+          BoxShadow(
+            color: colorScheme.primary.withValues(alpha: 0.05), // Sombra levemente colorida
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // --- SEÇÃO SUPERIOR: SALDO TOTAL ---
+          Row(
+            children: [
+              Icon(
+                Icons.account_balance_wallet_rounded,
+                color: balanceColor,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Saldo Total',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.textTheme.bodySmall?.color, // Adapta ao modo escuro/claro
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              Formatter.formatCurrency(balance),
+              style: theme.textTheme.headlineLarge?.copyWith(
                 fontWeight: FontWeight.bold,
+                color: balanceColor,
+                letterSpacing: -1.0,
               ),
             ),
-            const SizedBox(height: 20),
-    
-            // Three key financial indicators
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                // Income
-                _buildSummaryItem(
+          ),
+
+          const SizedBox(height: 16),
+
+          // --- SEÇÃO INFERIOR: MINI CARDS DE RECEITAS E DESPESAS ---
+          Row(
+            children: [
+              // Receitas
+              Expanded(
+                child: _buildMiniCard(
                   context,
-                  'Receita',
-                  Formatter.formatCurrency(totalIncome),
-                  Icons.arrow_upward,
-                  colorScheme.secondary,
+                  title: 'Receitas',
+                  amount: Formatter.formatCurrency(totalIncome),
+                  icon: Icons.arrow_upward_rounded,
+                  color: colorScheme.primary,
                 ),
-                // Expense
-                _buildSummaryItem(
+              ),
+              const SizedBox(width: 12),
+
+              // Despesas
+              Expanded(
+                child: _buildMiniCard(
                   context,
-                  'Despesa',
-                  Formatter.formatCurrency(totalExpense),
-                  Icons.arrow_downward,
-                  colorScheme.tertiary,
+                  title: 'Despesas',
+                  amount: Formatter.formatCurrency(totalExpense),
+                  icon: Icons.arrow_downward_rounded,
+                  color: colorScheme.secondary,
                 ),
-                // Balance
-                _buildSummaryItem(
-                  context,
-                  'Balanço',
-                  Formatter.formatCurrency(balance),
-                  Icons.account_balance_wallet,
-                  balance >= 0 ? Colors.green : Colors.red,
-                ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  /// Helper method to build individual summary items
-  Widget _buildSummaryItem(
-    BuildContext context,
-    String title,
-    String amount,
-    IconData icon,
-    Color color,
-  ) {
+  Widget _buildMiniCard(
+      BuildContext context, {
+        required String title,
+        required String amount,
+        required IconData icon,
+        required Color color,
+      }) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    return Column(
-      children: [
-        // Icon with background
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: colorScheme.onSecondary.withValues(alpha: 0.45),
-            shape: BoxShape.circle,
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.2), // Fundo translúcido
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: color, size: 16),
+              const SizedBox(width: 4),
+              Text(
+                title,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
-          child: Icon(icon, color: color),
-        ),
-        const SizedBox(height: 8),
-        // Title
-        Text(
-          title,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: colorScheme.onSecondary.withValues(alpha: 0.95),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              amount,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: 4),
-        // Amount
-        Text(
-          amount,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: colorScheme.onSecondary,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

@@ -13,6 +13,8 @@ class TransactionCardSheets extends StatefulWidget {
   expenseTransactions; // Lista de transações de despesas
   final Function(String id)
   onDelete; // Callback para deletar uma transação pelo ID
+  final Function(TransactionEntity transaction)
+  onUpdate;
 
   final Command1<void, Failure, TransactionEntity>
   undoDelete; // Callback para desfazer exclusão
@@ -25,6 +27,7 @@ class TransactionCardSheets extends StatefulWidget {
     required this.expenseTransactions,
     required this.onDelete,
     required this.undoDelete,
+    required this.onUpdate,
     required this.scaffoldContext,
   });
 
@@ -220,104 +223,108 @@ class _TransactionCardSheetsState extends State<TransactionCardSheets>
               transaction.copyWith(); // Cópia para desfazer exclusão
 
           return Dismissible(
-            key: Key(transaction.id), // Chave única para controle do widget
-            direction:
-                DismissDirection
-                    .endToStart, // Permite deslizar da direita para esquerda
+            key: Key(transaction.id),
+            direction: DismissDirection.horizontal,
+
             background: Container(
-              alignment:
-                  Alignment.centerRight, // Ícone aparece alinhado à direita
-              padding: const EdgeInsets.only(
-                right: 20.0,
-              ), // Espaçamento interno
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.only(left: 20.0),
               decoration: BoxDecoration(
-                color: Colors.red, // Fundo vermelho para exclusão
+                color: Colors.green, // Cor para a ação de editar
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.edit,
+                color: Colors.white,
+              ),
+            ),
+
+            secondaryBackground: Container(
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.only(right: 20.0),
+              decoration: BoxDecoration(
+                color: Colors.red,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(
                 Icons.delete,
                 color: Colors.white,
-              ), // Ícone de exclusão
+              ),
             ),
-            onDismissed: (direction) async {
-              
-              await widget.onDelete(
-                transaction.id,
-              ); // Chama callback para deletar transação
 
-              ScaffoldMessenger.of(widget.scaffoldContext).clearSnackBars();
-              // Limpa snackbars anteriores para evitar sobreposição
+            confirmDismiss: (direction) async {
+              if (direction == DismissDirection.startToEnd) {
 
-              ScaffoldMessenger.of(widget.scaffoldContext).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    '${transaction.title} excluída!!!',
-                  ), // Mensagem de exclusão
-                  backgroundColor:
-                      Colors.pinkAccent, // Cor do snackbar vermelho
-                  action: SnackBarAction(
-                    label: 'DESFAZER', // Botão para desfazer
-                    textColor: Colors.white,
-                    onPressed: () async {
-                      // Chama callback para desfazer exclusão
-                      await widget.undoDelete.execute(undoTransaction);
-                      //print(widget.undoDelete.resultSignal.value);
-                      if (widget.undoDelete.resultSignal.value?.isSuccess ??
-                          false) {
-                        ScaffoldMessenger.of(
-                          widget.scaffoldContext,
-                        ).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              '${transaction.title} restaurada!',
-                            ), // Mensagem de restauração
-                            backgroundColor:
-                                Colors.green, // Cor do snackbar verde
-                          ),
-                        );
-                      } else {
-                        ScaffoldMessenger.of(
-                          widget.scaffoldContext,
-                        ).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              '${widget.undoDelete.resultSignal.value?.failureValueOrNull ?? 'Erro desconhecido'}',
-                            ), // Mensagem de restauração
-                            backgroundColor:
-                                Colors.red, // Cor do snackbar verde
-                          ),
-                        );
-                      }
-                    },
+                widget.onUpdate(transaction);
+
+                return false;
+
+              } else if (direction == DismissDirection.endToStart) {
+
+                await widget.onDelete(transaction.id);
+
+                ScaffoldMessenger.of(widget.scaffoldContext).clearSnackBars();
+
+                ScaffoldMessenger.of(widget.scaffoldContext).showSnackBar(
+                  SnackBar(
+                    content: Text('Transação \'${transaction.title}\' excluída!'),
+                    backgroundColor: Colors.green,
+                    action: SnackBarAction(
+                      label: 'DESFAZER',
+                      textColor: Colors.white,
+                      onPressed: () async {
+                        await widget.undoDelete.execute(undoTransaction);
+                        if (widget.undoDelete.resultSignal.value?.isSuccess ?? false) {
+                          ScaffoldMessenger.of(widget.scaffoldContext).showSnackBar(
+                            SnackBar(
+                              content: Text('Transação \'${transaction.title}\' restaurada!'),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                        } else {
+                          ScaffoldMessenger.of(widget.scaffoldContext).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                '${widget.undoDelete.resultSignal.value?.failureValueOrNull ?? 'Erro desconhecido'}',
+                              ),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      },
+                    ),
                   ),
-                ),
-              );
+                );
+
+                return true;
+              }
+              return false;
             },
             child: Card(
               margin: const EdgeInsets.symmetric(
                 horizontal: 5,
                 vertical: 4,
-              ), // Margem do card da transação
+              ),
               elevation: 0, // Sem sombra
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12), // Bordas arredondadas
+                borderRadius: BorderRadius.circular(12),
                 side: BorderSide(
                   color: Colors.grey.shade300,
-                ), // Borda cinza clara
+                ),
               ),
               child: ListTile(
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 8,
-                ), // Espaçamento interno do item
+                ),
                 leading: CircleAvatar(
                   radius: 22,
                   backgroundColor: color.withValues(
                     alpha: 0.2,
-                  ), // Fundo com transparência
+                  ),
                   child: Icon(
                     title == 'Income' ? Icons.attach_money : Icons.shopping_bag,
-                    color: color, // Cor do ícone conforme tipo
+                    color: color,
                   ),
                 ),
                 title: Text(

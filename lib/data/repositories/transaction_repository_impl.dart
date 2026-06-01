@@ -11,23 +11,23 @@ class TransactionRepositoryImpl implements TransactionRepositoryContract {
     : _dataSource = dataSource;
 
   @override
-  Future<Result<void, Failure>> deleteTransacion(String id) {
-    return _dataSource.removeTransacion(id);
+  Future<Result<void, Failure>> deleteTransaction(String id) {
+    return _dataSource.removeTransaction(id);
   }
 
   @override
-  Future<Result<List<TransactionEntity>, Failure>> getAllTransacions() {
-    return _dataSource.fetchAllTransacions();
+  Future<Result<List<TransactionEntity>, Failure>> getAllTransactions() {
+    return _dataSource.fetchAllTransactions();
   }
 
   @override
-  Future<Result<TransactionEntity, Failure>> getTransacion(String id) {
+  Future<Result<TransactionEntity, Failure>> getTransaction(String id) {
     // TODO: implement getTransacion
     throw UnimplementedError();
   }
 
   @override
-  Future<Result<List<TransactionEntity>, Failure>> getTransacionsByTipe(
+  Future<Result<List<TransactionEntity>, Failure>> getTransactionsByType(
     TransactionType type,
   ) {
     // TODO: implement getTransacionsByTipe
@@ -35,15 +35,20 @@ class TransactionRepositoryImpl implements TransactionRepositoryContract {
   }
 
   @override
-  Future<Result<void, Failure>> saveTransacion(TransactionEntity transaction) {
-    return _dataSource.storeTransacion(transaction);
+  Future<Result<void, Failure>> updateTransaction(TransactionEntity transaction) {
+    return _dataSource.updateTransaction(transaction);
   }
 
   @override
-  Future<Result<List<TransactionEntity>, Failure>> getTransacionsByDate(
+  Future<Result<void, Failure>> saveTransaction(TransactionEntity transaction) {
+    return _dataSource.storeTransaction(transaction);
+  }
+
+  @override
+  Future<Result<List<TransactionEntity>, Failure>> getTransactionsByDate(
     DateTime startDate,
     DateTime endDate,
   ) {
-    return _dataSource.fetchTransacionsByDate(startDate, endDate);
+    return _dataSource.fetchTransactionsByDate(startDate, endDate);
   }
 }

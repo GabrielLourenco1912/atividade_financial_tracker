@@ -22,7 +22,7 @@ class SummaryCarousel extends StatefulWidget {
 
 class _SummaryCarouselState extends State<SummaryCarousel>
     with SingleTickerProviderStateMixin {
-  final PageController _pageController = PageController();
+  final PageController _pageController = PageController(viewportFraction: 0.95);
   int _currentPage = 0;
   late AnimationController _animationController;
   late Animation<double> _scaleAnimation;
@@ -32,10 +32,14 @@ class _SummaryCarouselState extends State<SummaryCarousel>
     super.initState();
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
+      duration: const Duration(milliseconds: 600), // Animação mais longa e suave
     );
-    _scaleAnimation = Tween<double>(begin: 0.9, end: 1.0).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    // Efeito elástico ao carregar a tela
+    _scaleAnimation = Tween<double>(begin: 0.85, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: Curves.elasticOut,
+      ),
     );
     _animationController.forward();
   }
@@ -49,6 +53,8 @@ class _SummaryCarouselState extends State<SummaryCarousel>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Column(
       children: <Widget>[
         // Animated carousel of financial widgets
@@ -61,42 +67,43 @@ class _SummaryCarouselState extends State<SummaryCarousel>
             height: 240, // Fixed height for carousel
             child: PageView.builder(
               controller: _pageController,
-              physics:
-                  const BouncingScrollPhysics(), // Add bouncing effect for better feedback
-              itemCount: 2, // Summary card and chart
+              physics: const BouncingScrollPhysics(), // Efeito de elástico no scroll
+              itemCount: 2,
               onPageChanged: (index) {
                 setState(() {
                   _currentPage = index;
                 });
-                // Add haptic feedback when switching pages
                 HapticFeedback.lightImpact();
               },
               itemBuilder: (context, index) {
-                // Select which widget to show based on index
+                // Removemos o Hero pois em PageViews ele costuma causar glitches visuais
                 if (index == 0) {
-                  // Summary card page
-                  return Hero(
-                    tag: 'summary1-card',
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                      child: SummaryCard(
-                        totalIncome: widget.totalIncome,
-                        totalExpense: widget.totalExpense,
-                        balance: widget.totalIncome - widget.totalExpense,
-                      ),
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
+                    child: SummaryCard(
+                      totalIncome: widget.totalIncome,
+                      totalExpense: widget.totalExpense,
+                      balance: widget.totalIncome - widget.totalExpense,
                     ),
                   );
                 } else {
-                  // Chart widget page
-                  return Hero(
-                    tag: 'chart-widget',
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                      child: Card(
-                        elevation: 4,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: theme.cardColor,
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.08),
+                            blurRadius: 16,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      // Passando os dados corretamente (O erro de inversão não é aqui!)
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(24),
                         child: SummaryChart(
                           totalIncome: widget.totalIncome,
                           totalExpense: widget.totalExpense,
@@ -109,29 +116,30 @@ class _SummaryCarouselState extends State<SummaryCarousel>
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        // Animated page indicator dots
+        const SizedBox(height: 12),
+
+        // Indicadores (Dots) animados e modernos
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(
             2,
-            (index) => TweenAnimationBuilder(
+                (index) => TweenAnimationBuilder(
               tween: Tween<double>(
                 begin: 0.0,
                 end: _currentPage == index ? 1.0 : 0.0,
               ),
               duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutCubic,
               builder: (context, double value, _) {
                 return Container(
                   margin: const EdgeInsets.symmetric(horizontal: 4),
-                  height: 8,
-                  width: value * 24 + 8, // Animated width
+                  height: 6, // Mais fino para ficar mais elegante
+                  width: 12 + (value * 16), // Cresce suavemente quando ativo
                   decoration: BoxDecoration(
-                    color:
-                        _currentPage == index
-                            ? Theme.of(context).colorScheme.primary
-                            : Colors.grey.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(4),
+                    color: _currentPage == index
+                        ? theme.colorScheme.primary
+                        : Colors.grey.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 );
               },
@@ -139,15 +147,18 @@ class _SummaryCarouselState extends State<SummaryCarousel>
           ),
         ),
         const SizedBox(height: 8),
-        // Swipe indicator text
-        Padding(
-          padding: const EdgeInsets.only(top: 4.0),
+
+        // Texto de dica sutil
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
           child: Text(
-            'Arraste para Visualizar o ${_currentPage == 0 ? "Gráfico" : "Resumo"}',
+            'Arraste para visualizar o ${_currentPage == 0 ? "Gráfico" : "Resumo"}',
+            key: ValueKey(_currentPage), // Faz o texto ter um efeito de fade ao trocar
             style: TextStyle(
               fontSize: 12,
-              color: Colors.grey.shade600,
-              fontStyle: FontStyle.italic,
+              color: Colors.grey.shade500,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.5,
             ),
           ),
         ),

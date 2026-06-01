@@ -11,7 +11,7 @@ class TransactionFakeServiceImpl implements TransactionStorageContract {
   final TransactionFakeRepository _api = TransactionFakeRepository();
 
   @override
-  Future<Result<List<TransactionEntity>, Failure>> fetchAllTransacions() async {
+  Future<Result<List<TransactionEntity>, Failure>> fetchAllTransactions() async {
     try {
       var result = await _api.getData();
 
@@ -33,18 +33,18 @@ class TransactionFakeServiceImpl implements TransactionStorageContract {
       return Error(APIFailure(e.toString()));
     } on Exception catch (e) {
       // Retorna erro em caso de falha.
-      return Error(DefaultError('Erro ao buscar o estudante: ${e.toString()}'));
+      return Error(DefaultError('Erro ao buscar o transação: ${e.toString()}'));
     }
   }
 
   @override
-  Future<Result<TransactionEntity, Failure>> fetchTransacion(String id) {
+  Future<Result<TransactionEntity, Failure>> fetchTransaction(String id) {
     // TODO: implement fetchTransacion
     throw UnimplementedError();
   }
 
   @override
-  Future<Result<List<TransactionEntity>, Failure>> fetchTransacionsByTipe(
+  Future<Result<List<TransactionEntity>, Failure>> fetchTransactionsByType(
     TransactionType type,
   ) {
     // TODO: implement fetchTransacionsByTipe
@@ -52,7 +52,7 @@ class TransactionFakeServiceImpl implements TransactionStorageContract {
   }
 
   @override
-  Future<Result<void, Failure>> removeTransacion(String id) async {
+  Future<Result<void, Failure>> removeTransaction(String id) async {
     try {
       await _api.deleteData(id);
 
@@ -65,12 +65,12 @@ class TransactionFakeServiceImpl implements TransactionStorageContract {
       return Error(APIFailure(e.toString()));
     } on Exception catch (e) {
       // Retorna erro em caso de falha.
-      return Error(DefaultError('Erro ao buscar o estudante: ${e.toString()}'));
+      return Error(DefaultError('Erro ao buscar o transação: ${e.toString()}'));
     }
   }
 
   @override
-  Future<Result<void, Failure>> storeTransacion(
+  Future<Result<void, Failure>> storeTransaction(
     TransactionEntity transaction,
   ) async {
     try {
@@ -85,12 +85,29 @@ class TransactionFakeServiceImpl implements TransactionStorageContract {
       return Error(APIFailure(e.toString()));
     } on Exception catch (e) {
       // Retorna erro em caso de falha.
-      return Error(DefaultError('Erro ao buscar o estudante: ${e.toString()}'));
+      return Error(DefaultError('Erro ao buscar o transação: ${e.toString()}'));
     }
   }
 
   @override
-  Future<Result<List<TransactionEntity>, Failure>> fetchTransacionsByDate(
+  Future<Result<void, Failure>> updateTransaction(
+      TransactionEntity transaction,
+      ) async {
+    try {
+      await _api.updateData(transaction.toJson());
+
+      return Success(null);
+    } on InvalidData catch (e) {
+      return Error(InvalidData('Na Inclusão: ${e.toString()}'));
+    } on APIFailure catch (e) {
+      return Error(APIFailure(e.toString()));
+    } on Exception catch (e) {
+      return Error(DefaultError('Erro ao buscar o transação: ${e.toString()}'));
+    }
+  }
+
+  @override
+  Future<Result<List<TransactionEntity>, Failure>> fetchTransactionsByDate(
     DateTime startDate,
     DateTime endDate,
   ) async {
